@@ -1,9 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Send, X } from 'lucide-react'
+import { crmRequest } from '../api/crm'
 const HEAD = 120
 const REST_SCALE = 0.8 // corner mein bot ka size
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 function AiChat({ onClose, slotRef, data }) {
   const navigate = useNavigate()
@@ -35,13 +35,10 @@ function AiChat({ onClose, slotRef, data }) {
     setLoading(true)
 
     try {
-      const res = await fetch(`${API_URL}/api/chat`, {
+      const result = await crmRequest('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: next.filter((m) => !m.error).slice(-6), crm: data }),
       })
-      const result = await res.json()
-      if (!res.ok) throw new Error(result.error)
       setMessages((prev) => [...prev, { from: 'ai', text: result.reply }])
       if (result.page) {
         navigate(result.page)

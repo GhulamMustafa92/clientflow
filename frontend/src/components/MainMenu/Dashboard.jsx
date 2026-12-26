@@ -48,10 +48,10 @@ import {
   CartesianGrid,
 } from 'recharts'
 import { loadSettings } from '../settingsData'
+import { API_URL } from '../../api/crm'
 import Sidebar from '../Sidebar'
 import AiBot from '../AiBot'
 import ProfitFlow from '../ProfitFlow'
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 const EMPTY_DASHBOARD = {
   leads: [],
   customers: [],
@@ -241,7 +241,11 @@ function Dashboard() {
         setError(null)
       } catch (err) {
         if (err.name === 'AbortError') return
-        setError(err.message || 'Could not load dashboard')
+        setError(
+          err instanceof TypeError
+            ? 'Could not reach the API. Check the production API URL and backend CORS settings.'
+            : err.message || 'Could not load dashboard'
+        )
       } finally {
         if (!controller.signal.aborted) setIsLoading(false)
       }
