@@ -102,7 +102,8 @@ export default function AiBot() {
     const place = () => {
       const mover = moverRef.current
       if (!open || !slotRef.current) {
-        mover.style.transform = `translate(0px, 0px) scale(${REST_SCALE})`
+        const rest = window.innerWidth < 640 ? 0.55 : REST_SCALE
+        mover.style.transform = `translate(0px, 0px) scale(${rest})`
         return
       }
       const slot = slotRef.current.getBoundingClientRect()
@@ -149,7 +150,7 @@ export default function AiBot() {
     {open && <AiChat slotRef={slotRef} onClose={() => setOpen(false)} />}
     <div
       ref={moverRef}
-      className={`fixed bottom-9 right-17 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+      className={`fixed bottom-1 right-0 sm:bottom-7 sm:right-7 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
         open ? 'pointer-events-none z-50' : 'z-30'
       }`}
       style={{ width: HEAD, height: HEAD }}
