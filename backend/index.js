@@ -1,21 +1,43 @@
-const express = require("express")
 const dotenv = require("dotenv")
+dotenv.config() // sab se pehle, taake neeche wali files ko env mil jaye
+
+const express = require("express")
 const cors = require("cors")
+const dns = require("dns")
 const { rateLimit } = require("express-rate-limit")
 const { GoogleGenAI } = require("@google/genai")
 const connectDB = require("./DB/db")
-const dns = require("dns")
+
+// DNS wala fix sirf local computer ke liye
+if (!process.env.VERCEL) dns.setServers(["8.8.8.8", "1.1.1.1"])
 
 const app = express()
-dotenv.config()
-dns.setServers(["8.8.8.8","1.1.1.1"])
-connectDB()
+app.set("trust proxy", 1) // Vercel proxy ke peeche rate limit ko sahi IP mile
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
 const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"
 
-app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }))
+// URL ke aakhir ka "/" khud hata deta hai
+const clientUrl = (process.env.CLIENT_URL || "http://localhost:5173").replace(/\/+$/, "")
+app.use(cors({ origin: clientUrl }))
 app.use(express.json({ limit: "1mb" }))
+
+app.get("/", (req, res) => res.json({ status: "API is running" }))
+
+// Serverless: har request se pehle database connection ka intezar, connection dobara use hota hai
+let dbPromise
+app.use(async (req, res, next) => {
+    try {
+        dbPromise ||= connectDB()
+        await dbPromise
+        next()
+    } catch (err) {
+        dbPromise = null
+        console.error("Database error:", err.message)
+        res.status(500).json({ error: "Database connection failed" })
+    }
+})
+
 app.use("/api/chat", rateLimit({ windowMs: 60000, limit: 15, message: { error: "Too many messages. Please wait a minute." } }))
 
 app.use("/api/leads", require("./routes/Leads.routes.js"))
@@ -99,6 +121,10 @@ Data: ${JSON.stringify(crm)}`
     res.status(502).json({ error: "AI service is busy. Please try again." })
 })
 
-const port = process.env.PORT || 5000
+// Local par server chalta hai, Vercel par app export hoti hai
+if (!process.env.VERCEL) {
+    const port = process.env.PORT || 5000
+    app.listen(port, () => console.log("server started on", port))
+}
 
-app.listen(port,()=>{console.log('server started on ', port)})
+module.exports = app
