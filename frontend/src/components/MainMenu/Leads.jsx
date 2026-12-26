@@ -1,12 +1,14 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
+import { crmRequest } from '../../api/crm'
 
 const statuses = ['New', 'Contacted', 'Proposal', 'Won', 'Lost']
 const emptyForm = { name: '', email: '', phone: '', status: 'New' }
 const field = 'rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500'
-
-// Dashboard se leads/setLeads aayein to wahi use honge, warna apni state
 function Leads({ leads: outerLeads, setLeads: setOuterLeads }) {
   const [ownLeads, setOwnLeads] = useState([])
+  const [loading, setLoading] = useState(outerLeads === undefined)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
   const leads = outerLeads ?? ownLeads
   const setLeads = setOuterLeads ?? setOwnLeads
 
@@ -15,23 +17,69 @@ function Leads({ leads: outerLeads, setLeads: setOuterLeads }) {
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState(emptyForm)
 
+  useEffect(() => {
+    if (outerLeads !== undefined) return
+    const controller = new AbortController()
+
+    crmRequest('/api/leads', { signal: controller.signal })
+      .then(setOwnLeads)
+      .catch((err) => {
+        if (err.name !== 'AbortError') setError(err.message)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
+
+    return () => controller.abort()
+  }, [outerLeads])
+
   const visible = leads.filter(
     (l) =>
-      `${l.name} ${l.email} ${l.phone}`.toLowerCase().includes(query.toLowerCase()) &&
+      `${l.name || ''} ${l.email || ''} ${l.phone || ''}`.toLowerCase().includes(query.toLowerCase()) &&
       (filter === 'All' || l.status === filter)
   )
 
-  const addLead = (e) => {
-    e.preventDefault()
-    setLeads([{ id: crypto.randomUUID(), ...form }, ...leads])
-    setForm(emptyForm)
-    setOpen(false)
+  const runMutation = async (operation) => {
+    setError('')
+    setSaving(true)
+    try {
+      await operation()
+    } catch (err) {
+      setError(err.message || 'Lead request failed')
+    } finally {
+      setSaving(false)
+    }
   }
 
-  const changeStatus = (id, status) =>
-    setLeads(leads.map((l) => (l.id === id ? { ...l, status } : l)))
+  const addLead = (e) => {
+    e.preventDefault()
+    runMutation(async () => {
+      const lead = await crmRequest('/api/leads', {
+        method: 'POST',
+        body: JSON.stringify(form),
+      })
+      setLeads((current) => [lead, ...current])
+      setForm(emptyForm)
+      setOpen(false)
+    })
+  }
 
-  const removeLead = (id) => setLeads(leads.filter((l) => l.id !== id))
+  const changeStatus = (id, status) => {
+    runMutation(async () => {
+      const lead = await crmRequest(`/api/leads/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      })
+      setLeads((current) => current.map((item) => (item.id === id ? lead : item)))
+    })
+  }
+
+  const removeLead = (id) => {
+    runMutation(async () => {
+      await crmRequest(`/api/leads/${encodeURIComponent(id)}`, { method: 'DELETE' })
+      setLeads((current) => current.filter((lead) => lead.id !== id))
+    })
+  }
 
   return (
     <div className="space-y-4">
@@ -44,6 +92,8 @@ function Leads({ leads: outerLeads, setLeads: setOuterLeads }) {
           + Add lead
         </button>
       </div>
+
+      {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
 
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
         <table className="w-full min-w-[600px] text-left text-sm">
@@ -59,18 +109,22 @@ function Leads({ leads: outerLeads, setLeads: setOuterLeads }) {
                 <td className="p-3">{l.email}</td>
                 <td className="p-3">{l.phone}</td>
                 <td className="p-3">
-                  <select value={l.status} onChange={(e) => changeStatus(l.id, e.target.value)} className="rounded-full bg-indigo-100 px-3 py-1 text-indigo-700">
+                  <select disabled={saving} value={l.status} onChange={(e) => changeStatus(l.id, e.target.value)} className="rounded-full bg-indigo-100 px-3 py-1 text-indigo-700 disabled:opacity-60">
                     {statuses.map((s) => <option key={s}>{s}</option>)}
                   </select>
                 </td>
                 <td className="p-3">
-                  <button onClick={() => removeLead(l.id)} className="text-red-600 hover:underline">Delete</button>
+                  <button disabled={saving} onClick={() => removeLead(l.id)} className="text-red-600 hover:underline disabled:opacity-60">Delete</button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        {!visible.length && <p className="py-10 text-center text-sm text-slate-400">No leads found</p>}
+        {!visible.length && (
+          <p className="py-10 text-center text-sm text-slate-400">
+            {loading ? 'Loading leads...' : 'No leads found'}
+          </p>
+        )}
       </div>
 
       {open && (
@@ -90,7 +144,7 @@ function Leads({ leads: outerLeads, setLeads: setOuterLeads }) {
             ))}
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setOpen(false)} className={field}>Cancel</button>
-              <button className="rounded-lg bg-gradient-to-r from-indigo-600 to-cyan-500 px-4 py-2 text-sm text-white hover:brightness-110">Save</button>
+              <button disabled={saving} className="rounded-lg bg-gradient-to-r from-indigo-600 to-cyan-500 px-4 py-2 text-sm text-white hover:brightness-110 disabled:opacity-60">{saving ? 'Saving...' : 'Save'}</button>
             </div>
           </form>
         </div>

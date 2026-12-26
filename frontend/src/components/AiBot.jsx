@@ -1,20 +1,22 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Send, X } from 'lucide-react'
-
 const HEAD = 120
 const REST_SCALE = 0.8 // corner mein bot ka size
-const DEPTH = 14 // layers that give the head its thickness
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
-function AiChat({ onClose, slotRef }) {
+function AiChat({ onClose, slotRef, data }) {
+  const navigate = useNavigate()
   const [messages, setMessages] = useState([
     { from: 'ai', text: 'Hello! How can I help you today?' },
   ])
   const [text, setText] = useState('')
   const endRef = useRef(null)
+  const [loading, setLoading] = useState(false)
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'nearest' })
-  }, [messages])
+  }, [messages, loading])
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose()
@@ -22,17 +24,35 @@ function AiChat({ onClose, slotRef }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const send = (e) => {
+  const send = async (e) => {
     e.preventDefault()
     const value = text.trim()
-    if (!value) return
-    // Demo reply: replace with your AI API response
-    setMessages((prev) => [
-      ...prev,
-      { from: 'user', text: value },
-      { from: 'ai', text: 'The AI service is not connected yet.' },
-    ])
+    if (!value || loading) return
+
+    const next = [...messages, { from: 'user', text: value }]
+    setMessages(next)
     setText('')
+    setLoading(true)
+
+    try {
+      const res = await fetch(`${API_URL}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: next.filter((m) => !m.error).slice(-6), crm: data }),
+      })
+      const result = await res.json()
+      if (!res.ok) throw new Error(result.error)
+      setMessages((prev) => [...prev, { from: 'ai', text: result.reply }])
+      if (result.page) {
+        navigate(result.page)
+        if (window.innerWidth < 640) onClose() // show the page on small screens
+      }
+    } catch (err) {
+      const message = err instanceof TypeError ? 'Cannot reach the server.' : err.message
+      setMessages((prev) => [...prev, { from: 'ai', text: message || 'Something went wrong.', error: true }])
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -60,7 +80,7 @@ function AiChat({ onClose, slotRef }) {
         {messages.map((m, i) => (
           <div key={i} className={`flex ${m.from === 'user' ? 'justify-end' : 'justify-start'}`}>
             <p
-              className={`max-w-[80%] break-words rounded-2xl px-3.5 py-2 text-sm ${
+              className={`max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm ${
                 m.from === 'user'
                   ? 'rounded-br-md bg-[#4F46E5] text-white'
                   : 'rounded-bl-md border border-slate-200 bg-white text-[#111827]'
@@ -70,6 +90,7 @@ function AiChat({ onClose, slotRef }) {
             </p>
           </div>
         ))}
+        {loading && <p className="animate-pulse text-sm text-slate-500">Typing...</p>}
         <div ref={endRef} />
       </div>
 
@@ -81,7 +102,7 @@ function AiChat({ onClose, slotRef }) {
           placeholder="Type a message..."
           className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm text-[#111827] outline-none focus:border-[#4F46E5] focus:bg-white"
         />
-        <button type="submit" aria-label="Send message" className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#4F46E5] text-white hover:bg-indigo-700">
+        <button type="submit" disabled={loading} aria-label="Send message" className="disabled:opacity-50 flex h-9 w-9 items-center justify-center rounded-xl bg-[#4F46E5] text-white hover:bg-indigo-700">
           <Send size={16} />
         </button>
       </form>
@@ -89,7 +110,7 @@ function AiChat({ onClose, slotRef }) {
   )
 }
 
-export default function AiBot() {
+export default function AiBot({ data }) {
   const boxRef = useRef(null)
   const headRef = useRef(null)
   const pupilsRef = useRef([])
@@ -147,10 +168,10 @@ export default function AiBot() {
 
   return (
     <>
-    {open && <AiChat slotRef={slotRef} onClose={() => setOpen(false)} />}
+    {open && <AiChat data={data} slotRef={slotRef} onClose={() => setOpen(false)} />}
     <div
       ref={moverRef}
-      className={`fixed bottom-1 right-0 sm:bottom-7 sm:right-7 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+      className={`fixed bottom-1 right-0 sm:bottom-9 sm:right-17 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
         open ? 'pointer-events-none z-50' : 'z-30'
       }`}
       style={{ width: HEAD, height: HEAD }}

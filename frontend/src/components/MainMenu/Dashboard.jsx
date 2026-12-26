@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   DollarSign,
@@ -49,7 +49,21 @@ import {
 } from 'recharts'
 import { loadSettings } from '../settingsData'
 import Sidebar from '../Sidebar'
-import { sample } from '../sampleData'
+import AiBot from '../AiBot'
+import ProfitFlow from '../ProfitFlow'
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+const EMPTY_DASHBOARD = {
+  leads: [],
+  customers: [],
+  deals: [],
+  tasks: [],
+  followUps: [],
+  invoices: [],
+  activities: [],
+  revenue: [],
+  products: [],
+  meetings: [],
+}
 
 const COLORS = {
   navy: '#111827',
@@ -83,7 +97,7 @@ const LEAD_SOURCES = [
 ]
 
 const PIPELINE_STAGES = [
-  'New',
+  'New Lead',
   'Contacted',
   'Qualified',
   'Proposal',
@@ -176,17 +190,27 @@ function EmptyState({ text }) {
   )
 }
 
-function Dashboard({ data = sample, isLoading = false, error = null, onRetry }) {
+function Dashboard() {
   const navigate = useNavigate()
   const location = useLocation()
   const isDashboard = location.pathname === '/'
 
+  const [data, setData] = useState(EMPTY_DASHBOARD)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [reload, setReload] = useState(0)
   const [active, setActive] = useState('Dashboard')
-  const [leads, setLeads] = useState(data.leads || [])
-  const [customers, setCustomers] = useState(data.customers || [])
-  const [deals, setDeals] = useState(data.deals || [])
-  const [tasks, setTasks] = useState(data.tasks || [])
-  const [followUps, setFollowUps] = useState(data.followUps || [])
+  const [leads, setLeads] = useState([])
+  const [customers, setCustomers] = useState([])
+  const [deals, setDeals] = useState([])
+  const [tasks, setTasks] = useState([])
+  const [followUps, setFollowUps] = useState([])
+  const [dashboardDate] = useState(() => new Date().toLocaleDateString(undefined, {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  }))
 
   const { invoices = [], activities = [], revenue = [], products = [], meetings = [] } = data
   const [target, setTarget] = useState(() => loadSettings()?.target || 0)
@@ -197,6 +221,41 @@ function Dashboard({ data = sample, isLoading = false, error = null, onRetry }) 
   const [salesMetric, setSalesMetric] = useState('revenue') // revenue | sales | won | lost
   const [hiddenSeries, setHiddenSeries] = useState({})
   const [showNotifications, setShowNotifications] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    const loadDashboard = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/dashboard`, { signal: controller.signal })
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.error || 'Could not load dashboard')
+
+        const dashboard = { ...EMPTY_DASHBOARD, ...result }
+        setData(dashboard)
+        setLeads(dashboard.leads)
+        setCustomers(dashboard.customers)
+        setDeals(dashboard.deals)
+        setTasks(dashboard.tasks)
+        setFollowUps(dashboard.followUps)
+        setError(null)
+      } catch (err) {
+        if (err.name === 'AbortError') return
+        setError(err.message || 'Could not load dashboard')
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false)
+      }
+    }
+
+    loadDashboard()
+    return () => controller.abort()
+  }, [reload])
+
+  const retryDashboard = () => {
+    setError(null)
+    setIsLoading(true)
+    setReload((value) => value + 1)
+  }
 
   const outletContext = {
     leads,
@@ -227,7 +286,6 @@ function Dashboard({ data = sample, isLoading = false, error = null, onRetry }) 
   }, [activities])
 
   const wonDeals = useMemo(() => deals.filter((d) => d.stage === 'Won'), [deals])
-  const lostDeals = useMemo(() => deals.filter((d) => d.stage === 'Lost'), [deals])
   const openDeals = useMemo(
     () => deals.filter((d) => d.stage !== 'Won' && d.stage !== 'Lost'),
     [deals]
@@ -568,14 +626,7 @@ function Dashboard({ data = sample, isLoading = false, error = null, onRetry }) 
             <h1 className="text-xl font-bold tracking-tight text-[#111827] md:text-2xl">
               {getGreeting()}, <span className="text-[#4F46E5]">ClientFlow</span>
             </h1>
-            <p className="text-xs text-slate-500">
-              {new Date().toLocaleDateString(undefined, {
-                weekday: 'long',
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-              })}
-            </p>
+            <p className="text-xs text-slate-500">{dashboardDate}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -658,20 +709,18 @@ function Dashboard({ data = sample, isLoading = false, error = null, onRetry }) 
           </div>
         </header>
 
-        {error ? (
+        {error && isDashboard ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">
             <div className="flex items-center gap-2">
               <AlertTriangle size={18} />
               <span>{error}</span>
             </div>
-            {onRetry && (
-              <button
-                onClick={onRetry}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-700"
-              >
-                <RefreshCw size={14} /> Retry
-              </button>
-            )}
+            <button
+              onClick={retryDashboard}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-700"
+            >
+              <RefreshCw size={14} /> Retry
+            </button>
           </div>
         ) : !isDashboard ? (
           <Outlet context={outletContext} />
@@ -713,7 +762,60 @@ function Dashboard({ data = sample, isLoading = false, error = null, onRetry }) 
                 )
               })}
             </section>
+            <section className="grid gap-6 xl:grid-cols-3">
+  <div className="min-w-0 xl:col-span-2 [&>section]:h-full">
+    <ProfitFlow
+      deals={deals}
+      leads={leads}
+      customers={customers}
+      invoices={invoices}
+      products={products}
+    />
+  </div>
 
+  <Panel title="Profit Summary" subtitle="Collection and targets" icon={DollarSign}>
+    <div className="mb-4 rounded-xl bg-[#111827] p-4 text-white">
+      <p className="text-xs text-slate-300">Collected Amount</p>
+      <p className="mt-1 text-2xl font-bold">{money(collectedTotal)}</p>
+      <p className="mt-1 text-xs text-[#06B6D4]">{money(outstandingTotal)} outstanding</p>
+    </div>
+
+    <ProgressBar
+      label="Sales target"
+      value={wonTotal}
+      total={target}
+      text={target ? `${Math.round((wonTotal / target) * 100)}%` : 'Not set'}
+    />
+    <ProgressBar
+      label="Payment collection"
+      value={collectedTotal}
+      total={collectedTotal + outstandingTotal}
+      text={`${Math.round((collectedTotal / (collectedTotal + outstandingTotal || 1)) * 100)}%`}
+      color={COLORS.success}
+    />
+    <ProgressBar
+      label="Win rate"
+      value={wonDeals.length}
+      total={deals.length - openDeals.length}
+      text={`${Math.round((wonDeals.length / (deals.length - openDeals.length || 1)) * 100)}%`}
+      color={COLORS.cyan}
+    />
+
+    <p className="mb-1 mt-5 text-xs font-semibold text-slate-500">Next likely revenue</p>
+    <div className="divide-y divide-slate-100 text-sm">
+      {hotDeals.slice(0, 3).map((d) => (
+        <button
+          key={d.id}
+          onClick={() => navigate('/deals')}
+          className="flex w-full items-center justify-between gap-2 py-2 text-left hover:bg-slate-50"
+        >
+          <span className="truncate text-[#111827]">{d.title}</span>
+          <span className="shrink-0 font-semibold text-[#4F46E5]">{money(d.value)}</span>
+        </button>
+      ))}
+    </div>
+  </Panel>
+</section>
             {/* 3. Revenue Statistics Chart + Sales Performance Bar Chart */}
             <section className="grid gap-6 xl:grid-cols-3">
               <Panel
@@ -1001,7 +1103,7 @@ function Dashboard({ data = sample, isLoading = false, error = null, onRetry }) 
                         </button>
                       ))}
                     </div>
-                  </>
+          </>
                 )}
               </Panel>
             </section>
@@ -1345,9 +1447,13 @@ function Dashboard({ data = sample, isLoading = false, error = null, onRetry }) 
                 </Panel>
               )}
             </section>
-          </>
+                   </>
         )}
       </main>
+
+      <AiBot
+        data={{ leads, customers, deals, tasks, followUps, invoices, meetings, products, target }}
+      />
     </div>
   )
 }

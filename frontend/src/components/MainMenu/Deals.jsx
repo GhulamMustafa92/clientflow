@@ -1,5 +1,6 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Plus, Trash2, Building2, User, X } from 'lucide-react'
+import { crmRequest } from '../../api/crm'
 
 const stages = [
   { name: 'New Lead', color: 'from-slate-500 to-slate-400', probability: 10 },
@@ -12,26 +13,72 @@ const stages = [
 const emptyForm = { title: '', company: '', value: '', owner: '' }
 const money = (n) => '$' + Math.round(n).toLocaleString()
 
-// Dashboard se deals/setDeals aayein to wahi use honge, warna apni state
 export default function Deals({ deals: outerDeals, setDeals: setOuterDeals }) {
   const [ownDeals, setOwnDeals] = useState([])
+  const [loading, setLoading] = useState(outerDeals === undefined)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
   const deals = outerDeals ?? ownDeals
   const setDeals = setOuterDeals ?? setOwnDeals
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [dragId, setDragId] = useState(null)
 
-  const move = (id, stage) => {
-    const { probability } = stages.find((s) => s.name === stage)
-    setDeals(deals.map((d) => (d.id === id ? { ...d, stage, probability } : d)))
+  useEffect(() => {
+    if (outerDeals !== undefined) return
+    const controller = new AbortController()
+
+    crmRequest('/api/deals', { signal: controller.signal })
+      .then(setOwnDeals)
+      .catch((err) => {
+        if (err.name !== 'AbortError') setError(err.message)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
+
+    return () => controller.abort()
+  }, [outerDeals])
+
+  const runMutation = async (operation) => {
+    setError('')
+    setSaving(true)
+    try {
+      await operation()
+    } catch (err) {
+      setError(err.message || 'Deal request failed')
+    } finally {
+      setSaving(false)
+    }
   }
+
+  const move = (id, stage) =>
+    runMutation(async () => {
+      const deal = await crmRequest(`/api/deals/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ stage }),
+      })
+      setDeals((current) => current.map((item) => (item.id === id ? deal : item)))
+    })
 
   const addDeal = (e) => {
     e.preventDefault()
-    setDeals([...deals, { ...form, id: crypto.randomUUID(), value: Number(form.value), stage: 'New Lead', probability: 10 }])
-    setForm(emptyForm)
-    setOpen(false)
+    runMutation(async () => {
+      const deal = await crmRequest('/api/deals', {
+        method: 'POST',
+        body: JSON.stringify({ ...form, value: Number(form.value) }),
+      })
+      setDeals((current) => [...current, deal])
+      setForm(emptyForm)
+      setOpen(false)
+    })
   }
+
+  const removeDeal = (id) =>
+    runMutation(async () => {
+      await crmRequest(`/api/deals/${encodeURIComponent(id)}`, { method: 'DELETE' })
+      setDeals((current) => current.filter((deal) => deal.id !== id))
+    })
 
   return (
     <div className="space-y-4">
@@ -43,6 +90,8 @@ export default function Deals({ deals: outerDeals, setDeals: setOuterDeals }) {
           <Plus size={16} /> New deal
         </button>
       </div>
+
+      {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
 
       <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         {stages.map((stage) => {
@@ -64,23 +113,23 @@ export default function Deals({ deals: outerDeals, setDeals: setOuterDeals }) {
               </div>
 
               <div className="min-h-32 space-y-3 bg-slate-50/70 p-2">
-                {!list.length && <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-xs text-slate-400">Drop deal here</p>}
+                {!list.length && <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-xs text-slate-400">{loading ? 'Loading deals...' : 'Drop deal here'}</p>}
                 {list.map((d) => (
                   <div
                     key={d.id}
-                    draggable
+                    draggable={!saving}
                     onDragStart={() => setDragId(d.id)}
                     onDragEnd={() => setDragId(null)}
                     className="cursor-grab rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-sm transition hover:border-indigo-300 hover:shadow-md"
                   >
                     <div className="flex justify-between gap-2">
                       <p className="min-w-0 break-words font-semibold text-slate-900">{d.title}</p>
-                      <button aria-label="Delete deal" onClick={() => setDeals(deals.filter((x) => x.id !== d.id))} className="text-slate-400 hover:text-rose-500"><Trash2 size={15} /></button>
+                      <button disabled={saving} aria-label="Delete deal" onClick={() => removeDeal(d.id)} className="text-slate-400 hover:text-rose-500 disabled:opacity-60"><Trash2 size={15} /></button>
                     </div>
                     <p className="mt-1 flex items-center gap-1 text-slate-500"><Building2 size={13} /> {d.company}</p>
                     <p className="flex items-center gap-1 text-slate-500"><User size={13} /> {d.owner}</p>
                     <p className="mt-2 flex items-center justify-between text-base font-bold text-indigo-600">{money(d.value)}<span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-xs">{d.probability}%</span></p>
-                    <select aria-label="Stage" value={d.stage} onChange={(e) => move(d.id, e.target.value)} className="mt-2 w-full rounded-lg border border-slate-200 p-1 text-xs">
+                    <select disabled={saving} aria-label="Stage" value={d.stage} onChange={(e) => move(d.id, e.target.value)} className="mt-2 w-full rounded-lg border border-slate-200 p-1 text-xs disabled:opacity-60">
                       {stages.map((s) => <option key={s.name}>{s.name}</option>)}
                     </select>
                   </div>
@@ -109,7 +158,7 @@ export default function Deals({ deals: outerDeals, setDeals: setOuterDeals }) {
                 className="rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-500"
               />
             ))}
-            <button className="rounded-lg bg-gradient-to-r from-indigo-600 to-cyan-500 py-2 text-sm font-medium text-white">Save deal</button>
+            <button disabled={saving} className="rounded-lg bg-gradient-to-r from-indigo-600 to-cyan-500 py-2 text-sm font-medium text-white disabled:opacity-60">{saving ? 'Saving...' : 'Save deal'}</button>
           </form>
         </div>
       )}
