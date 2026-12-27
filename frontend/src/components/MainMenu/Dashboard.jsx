@@ -1345,53 +1345,60 @@ function Dashboard() {
                 )}
               </Panel>
 
-              <Panel
-                title="Recent Leads"
-                subtitle="Latest captured leads"
-                icon={UserPlus}
-                action={
-                  <button onClick={() => navigate('/leads')} className="text-xs font-semibold text-[#4F46E5] hover:underline">
-                    View All Leads
-                  </button>
-                }
-              >
-                {filteredLeads.length === 0 ? (
-                  <EmptyState text="No leads found." />
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-100 text-xs text-slate-500">
-                        <tr>
-                          <th className="pb-2">Lead</th>
-                          <th className="pb-2">Contact</th>
-                          <th className="pb-2">Source</th>
-                          <th className="pb-2 text-right">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {filteredLeads.slice(0, 5).map((l) => (
-                          <tr key={l.id} onClick={() => navigate('/leads')} className="cursor-pointer hover:bg-slate-50">
-                            <td className="py-2.5">
-                              <p className="font-medium text-[#111827]">{l.name || 'Unnamed'}</p>
-                              <p className="text-xs text-slate-500">{l.company || '—'} · {l.owner || 'Unassigned'}</p>
-                            </td>
-                            <td className="py-2.5 text-xs text-slate-500">
-                              <p>{l.email || '—'}</p>
-                              <p>{l.phone || ''}</p>
-                            </td>
-                            <td className="py-2.5 text-xs text-slate-600">{normalizeSource(l.source)}</td>
-                            <td className="py-2.5 text-right">
-                              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                                {l.status || 'New'}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </Panel>
+             <Panel
+  title="Recent Leads"
+  subtitle="Latest captured leads"
+  icon={UserPlus}
+  className="min-w-0"
+  action={
+    <button onClick={() => navigate('/leads')} className="text-xs font-semibold text-[#4F46E5] hover:underline">
+      View All Leads
+    </button>
+  }
+>
+  {filteredLeads.length === 0 ? (
+    <EmptyState text="No leads found." />
+  ) : (
+    <div className="sm:overflow-x-auto">
+      <table className="block w-full text-left text-sm sm:table">
+        <thead className="hidden border-b border-slate-100 text-xs text-slate-500 sm:table-header-group">
+          <tr>
+            <th className="pb-2">Lead</th>
+            <th className="pb-2">Contact</th>
+            <th className="pb-2">Source</th>
+            <th className="pb-2 text-right">Status</th>
+          </tr>
+        </thead>
+        <tbody className="block divide-y divide-slate-100 sm:table-row-group">
+          {filteredLeads.slice(0, 5).map((l) => (
+            <tr
+              key={l.id}
+              onClick={() => navigate('/leads')}
+              className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 py-2.5 hover:bg-slate-50 sm:table-row sm:py-0"
+            >
+              <td className="order-1 min-w-0 sm:table-cell sm:py-2.5 sm:pr-3">
+                <p className="break-words font-medium text-[#111827]">{l.name || 'Unnamed'}</p>
+                <p className="break-words text-xs text-slate-500">{l.company || '—'} · {l.owner || 'Unassigned'}</p>
+              </td>
+              <td className="order-3 col-span-2 min-w-0 break-all text-xs text-slate-500 sm:table-cell sm:py-2.5 sm:pr-3">
+                <p>{l.email || '—'}</p>
+                <p>{l.phone || ''}</p>
+              </td>
+              <td className="order-4 col-span-2 text-xs text-slate-600 sm:table-cell sm:py-2.5 sm:pr-3">
+                {normalizeSource(l.source)}
+              </td>
+              <td className="order-2 text-right sm:table-cell sm:py-2.5">
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                  {l.status || 'New'}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</Panel>
             </section>
 
             {/* 11. Tasks & Upcoming Meetings + 12. Upcoming Follow-ups */}
