@@ -26,7 +26,7 @@ const field = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text
 const primary = 'rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700'
 const ghost = 'rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:bg-indigo-50'
 const card = 'rounded-xl border border-slate-200 bg-white p-4'
-const page = 'min-h-screen space-y-4 bg-slate-50 p-4 text-gray-900 md:p-6'
+const page = 'min-h-screen space-y-4 bg-slate-50 text-gray-900 '
 const Field = ({ label, children }) => <label className="block text-sm font-medium text-slate-600">{label}{children}</label>
 const input = (label, value, onChange, props = {}) => <Field label={label}><input className={field} value={value} onChange={(e) => onChange(e.target.value)} {...props} /></Field>
 
