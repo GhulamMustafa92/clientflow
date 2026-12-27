@@ -619,13 +619,13 @@ function Dashboard() {
       ? 'lostDeals'
       : 'won'
 
-  return (
+    return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#111827] md:flex">
       <Sidebar active={active} setActive={setActive} />
 
-      <main className="min-w-0 flex-1 space-y-6 p-4 md:p-6 lg:p-8">
+      <main className="min-w-0 flex-1 space-y-4 p-3 pb-24 sm:p-4 md:space-y-6 md:p-6 lg:p-8">
         {/* 1. Welcome Header and Quick Actions */}
-        <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+        <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-4">
           <div>
             <h1 className="text-xl font-bold tracking-tight text-[#111827] md:text-2xl">
               {getGreeting()}, <span className="text-[#4F46E5]">ClientFlow</span>
@@ -633,15 +633,15 @@ function Dashboard() {
             <p className="text-xs text-slate-500">{dashboardDate}</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
+            <div className="relative w-full sm:w-auto">
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search leads, deals..."
-                className="w-44 rounded-xl border border-slate-200 bg-[#F8FAFC] py-2 pl-9 pr-3 text-sm outline-none transition focus:w-60 focus:border-[#4F46E5] focus:bg-white sm:w-52"
+                className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] py-2 pl-9 pr-3 text-sm outline-none transition focus:border-[#4F46E5] focus:bg-white sm:w-52 sm:focus:w-60"
               />
             </div>
 
@@ -658,7 +658,7 @@ function Dashboard() {
               </button>
 
               {showNotifications && (
-                <div className="absolute right-0 z-40 mt-2 w-80 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
+                <div className="fixed inset-x-3 top-20 z-40 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80">
                   <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-2">
                     <span className="text-sm font-semibold text-[#111827]">Alerts ({alerts.length})</span>
                     <button onClick={() => setShowNotifications(false)} className="text-slate-400 hover:text-slate-600">
@@ -683,7 +683,7 @@ function Dashboard() {
                               al.tone === 'danger' ? 'bg-[#EF4444]' : 'bg-[#F59E0B]'
                             }`}
                           />
-                          <span className="text-slate-700">{al.text}</span>
+                          <span className="min-w-0 break-words text-slate-700">{al.text}</span>
                         </button>
                       ))}
                     </div>
@@ -694,19 +694,19 @@ function Dashboard() {
 
             <button
               onClick={exportCsv}
-              className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:flex-none"
             >
               <Download size={15} /> Export
             </button>
             <button
               onClick={() => navigate('/leads')}
-              className="flex items-center gap-1.5 rounded-xl bg-[#EEF2FF] px-3 py-2 text-sm font-medium text-[#4F46E5] hover:bg-indigo-100"
+              className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#EEF2FF] px-3 py-2 text-sm font-medium text-[#4F46E5] hover:bg-indigo-100 sm:flex-none"
             >
               <Plus size={15} /> New Lead
             </button>
             <button
               onClick={() => navigate('/deals')}
-              className="flex items-center gap-1.5 rounded-xl bg-[#4F46E5] px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"
+              className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#4F46E5] px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 sm:flex-none"
             >
               <Plus size={15} /> New Deal
             </button>
@@ -729,7 +729,7 @@ function Dashboard() {
         ) : !isDashboard ? (
           <Outlet context={outletContext} />
         ) : isLoading ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="h-28 animate-pulse rounded-2xl border border-slate-200 bg-white" />
             ))}
@@ -737,16 +737,16 @@ function Dashboard() {
         ) : (
           <>
             {/* 2. Overview Statistics Cards */}
-            <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+            <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
               {kpiCards.map((c) => {
                 const Icon = c.icon
                 return (
                   <button
                     key={c.title}
                     onClick={() => navigate(c.route)}
-                    className="rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[#4F46E5]/40"
+                    className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[#4F46E5]/40 sm:p-4"
                   >
-                    <div className="mb-3 flex items-center justify-between">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-1">
                       <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${c.iconBg}`}>
                         <Icon size={18} />
                       </span>
@@ -760,66 +760,198 @@ function Dashboard() {
                       </span>
                     </div>
                     <p className="text-xs font-medium text-slate-500">{c.title}</p>
-                    <p className="mt-1 text-xl font-bold text-[#111827]">{c.value}</p>
+                    <p className="mt-1 break-words text-lg font-bold text-[#111827] sm:text-xl">{c.value}</p>
                     <p className="mt-0.5 text-[11px] text-slate-400">{c.note}</p>
                   </button>
                 )
               })}
             </section>
-            <section className="grid gap-6 xl:grid-cols-3">
-  <div className="min-w-0 xl:col-span-2 [&>section]:h-full">
-    <ProfitFlow
-      deals={deals}
-      leads={leads}
-      customers={customers}
-      invoices={invoices}
-      products={products}
-    />
-  </div>
 
-  <Panel title="Profit Summary" subtitle="Collection and targets" icon={DollarSign}>
-    <div className="mb-4 rounded-xl bg-[#111827] p-4 text-white">
-      <p className="text-xs text-slate-300">Collected Amount</p>
-      <p className="mt-1 text-2xl font-bold">{money(collectedTotal)}</p>
-      <p className="mt-1 text-xs text-[#06B6D4]">{money(outstandingTotal)} outstanding</p>
-    </div>
+            <section className="grid gap-4 md:gap-6 xl:grid-cols-3">
+              <div className="min-w-0 xl:col-span-2 [&>section]:h-full">
+                <ProfitFlow
+                  deals={deals}
+                  leads={leads}
+                  customers={customers}
+                  invoices={invoices}
+                  products={products}
+                />
+              </div>
 
-    <ProgressBar
-      label="Sales target"
-      value={wonTotal}
-      total={target}
-      text={target ? `${Math.round((wonTotal / target) * 100)}%` : 'Not set'}
-    />
-    <ProgressBar
-      label="Payment collection"
-      value={collectedTotal}
-      total={collectedTotal + outstandingTotal}
-      text={`${Math.round((collectedTotal / (collectedTotal + outstandingTotal || 1)) * 100)}%`}
-      color={COLORS.success}
-    />
-    <ProgressBar
-      label="Win rate"
-      value={wonDeals.length}
-      total={deals.length - openDeals.length}
-      text={`${Math.round((wonDeals.length / (deals.length - openDeals.length || 1)) * 100)}%`}
-      color={COLORS.cyan}
-    />
+              <Panel title="Profit Summary" subtitle="Collection and targets" icon={DollarSign}>
+                <div className="mb-4 rounded-xl bg-[#111827] p-4 text-white">
+                  <p className="text-xs text-slate-300">Collected Amount</p>
+                  <p className="mt-1 break-words text-2xl font-bold">{money(collectedTotal)}</p>
+                  <p className="mt-1 text-xs text-[#06B6D4]">{money(outstandingTotal)} outstanding</p>
+                </div>
 
-    <p className="mb-1 mt-5 text-xs font-semibold text-slate-500">Next likely revenue</p>
-    <div className="divide-y divide-slate-100 text-sm">
-      {hotDeals.slice(0, 3).map((d) => (
-        <button
-          key={d.id}
-          onClick={() => navigate('/deals')}
-          className="flex w-full items-center justify-between gap-2 py-2 text-left hover:bg-slate-50"
-        >
-          <span className="truncate text-[#111827]">{d.title}</span>
-          <span className="shrink-0 font-semibold text-[#4F46E5]">{money(d.value)}</span>
-        </button>
-      ))}
-    </div>
-  </Panel>
-</section>
+                <ProgressBar
+                  label="Sales target"
+                  value={wonTotal}
+                  total={target}
+                  text={target ? `${Math.round((wonTotal / target) * 100)}%` : 'Not set'}
+                />
+                <ProgressBar
+                  label="Payment collection"
+                  value={collectedTotal}
+                  total={collectedTotal + outstandingTotal}
+                  text={`${Math.round((collectedTotal / (collectedTotal + outstandingTotal || 1)) * 100)}%`}
+                  color={COLORS.success}
+                />
+                <ProgressBar
+                  label="Win rate"
+                  value={wonDeals.length}
+                  total={deals.length - openDeals.length}
+                  text={`${Math.round((wonDeals.length / (deals.length - openDeals.length || 1)) * 100)}%`}
+                  color={COLORS.cyan}
+                />
+
+                <p className="mb-1 mt-5 text-xs font-semibold text-slate-500">Next likely revenue</p>
+                <div className="divide-y divide-slate-100 text-sm">
+                  {hotDeals.slice(0, 3).map((d) => (
+                    <button
+                      key={d.id}
+                      onClick={() => navigate('/deals')}
+                      className="flex w-full items-center justify-between gap-2 py-2 text-left hover:bg-slate-50"
+                    >
+                      <span className="truncate text-[#111827]">{d.title}</span>
+                      <span className="shrink-0 font-semibold text-[#4F46E5]">{money(d.value)}</span>
+                    </button>
+                  ))}
+                </div>
+              </Panel>
+            </section>
+
+            {/* 3. Revenue Statistics Chart + Sales Performance Bar Chart */}
+            <section className="grid gap-4 md:gap-6 xl:grid-cols-3">
+              <Panel
+                title="Revenue Statistics"
+                subtitle="Revenue Won vs Collected Revenue"
+                icon={TrendingUp}
+                className="xl:col-span-2"
+                action={
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={dateFilter}
+                      onChange={(e) => setDateFilter(e.target.value)}
+                      className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#4F46E5]"
+                    >
+                      <option>Daily</option>
+                      <option>Weekly</option>
+                      <option>Monthly</option>
+                      <option>Yearly</option>
+                      <option>Custom Date Range</option>
+                    </select>
+                    {dateFilter === 'Custom Date Range' && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <input
+                          type="date"
+                          value={customRange.start}
+                          onChange={(e) => setCustomRange((r) => ({ ...r, start: e.target.value }))}
+                          className="rounded-lg border border-slate-200 px-2 py-1 text-xs"
+                        />
+                        <input
+                          type="date"
+                          value={customRange.end}
+                          onChange={(e) => setCustomRange((r) => ({ ...r, end: e.target.value }))}
+                          className="rounded-lg border border-slate-200 px-2 py-1 text-xs"
+                        />
+                      </div>
+                    )}
+                  </div>
+                }
+              >
+                {filteredRevenue.length === 0 ? (
+                  <EmptyState text="No revenue records found for this filter." />
+                ) : (
+                  <ResponsiveContainer width="100%" height={280}>
+                    <AreaChart data={filteredRevenue}>
+                      <defs>
+                        <linearGradient id="wonGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor={COLORS.indigo} stopOpacity={0.28} />
+                          <stop offset="95%" stopColor={COLORS.indigo} stopOpacity={0.02} />
+                        </linearGradient>
+                        <linearGradient id="collectedGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor={COLORS.success} stopOpacity={0.28} />
+                          <stop offset="95%" stopColor={COLORS.success} stopOpacity={0.02} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                      <XAxis dataKey="month" fontSize={12} stroke="#64748B" />
+                      <YAxis
+                        width={45}
+                        fontSize={12}
+                        stroke="#64748B"
+                        tickFormatter={(v) => (v >= 1000 ? `$${Math.round(v / 1000)}K` : `$${v}`)}
+                      />
+                      <Tooltip formatter={(val) => money(val)} />
+                      <Legend onClick={toggleLegend} />
+                      <Area
+                        type="monotone"
+                        dataKey="won"
+                        name="Revenue Won"
+                        hide={!!hiddenSeries.won}
+                        stroke={COLORS.indigo}
+                        strokeWidth={2.2}
+                        fill="url(#wonGrad)"
+                        activeDot={{ r: 5 }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="collected"
+                        name="Collected Revenue"
+                        hide={!!hiddenSeries.collected}
+                        stroke={COLORS.success}
+                        strokeWidth={2.2}
+                        fill="url(#collectedGrad)"
+                        activeDot={{ r: 5 }}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                )}
+              </Panel>
+
+              <Panel
+                title="Sales Performance"
+                subtitle="Switch metric to inspect"
+                icon={BarChart3}
+                action={
+                  <select
+                    value={salesMetric}
+                    onChange={(e) => setSalesMetric(e.target.value)}
+                    className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#4F46E5]"
+                  >
+                    <option value="revenue">Monthly Revenue</option>
+                    <option value="sales">Monthly Sales</option>
+                    <option value="won">Deals Won</option>
+                    <option value="lost">Deals Lost</option>
+                  </select>
+                }
+              >
+                {filteredRevenue.length === 0 ? (
+                  <EmptyState text="No sales chart data available." />
+                ) : (
+                  <ResponsiveContainer width="100%" height={280}>
+                    <BarChart data={filteredRevenue}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                      <XAxis dataKey="month" fontSize={11} stroke="#64748B" />
+                      <YAxis width={45} fontSize={11} stroke="#64748B" />
+                      <Tooltip
+                        formatter={(val) =>
+                          salesMetric === 'won' || salesMetric === 'lost' ? val : money(val)
+                        }
+                      />
+                      <RechartsBar
+                        dataKey={salesBarKey}
+                        name={salesMetric.toUpperCase()}
+                        fill={salesMetric === 'lost' ? COLORS.danger : COLORS.cyan}
+                        radius={[6, 6, 0, 0]}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </Panel>
+            </section>
             {/* 3. Revenue Statistics Chart + Sales Performance Bar Chart */}
             <section className="grid gap-6 xl:grid-cols-3">
               <Panel

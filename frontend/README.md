@@ -2,7 +2,7 @@
 
 ## API configuration
 
-Local development defaults to `http://localhost:5000`. Production builds use the same origin for `/api` requests unless `VITE_API_URL` is set.
+During local development, `/api` requests are proxied by Vite to `VITE_API_URL`, or to `http://localhost:5000` when it is unset. Production builds use the same origin for `/api` requests unless `VITE_API_URL` is set.
 
 If the frontend and backend are hosted separately, set `VITE_API_URL` to the deployed backend base URL in the frontend hosting environment before building. Set the backend's `CLIENT_URL` to the deployed frontend origin so its CORS policy allows requests.
 

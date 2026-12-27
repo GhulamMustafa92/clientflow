@@ -1,9 +1,11 @@
-const router = require("express").Router()
-const { getDeals, createDeal, updateDeal, deleteDeal } = require("../controllers/Deals.controllers.js")
+const express = require("express");
+const controller = require("../controllers/Deals.controllers");
 
-router.get("/", getDeals)
-router.post("/", createDeal)
-router.patch("/:id", updateDeal)
-router.delete("/:id", deleteDeal)
+const router = express.Router();
 
-module.exports = router
+router.get("/", controller.getDeals);
+router.post("/", controller.createDeal);
+router.patch("/:id", controller.updateDeal);
+router.delete("/:id", controller.deleteDeal);
+
+module.exports = router;
