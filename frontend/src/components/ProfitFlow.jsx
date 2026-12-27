@@ -70,10 +70,22 @@ export default function ProfitFlow({ deals = [], leads = [], customers = [], inv
             {/* Center: profit */}
             <circle cx={cx} cy={cy} r={center + 14} fill="#4F46E5" opacity="0.1" />
             <circle cx={cx} cy={cy} r={center} fill="#111827" stroke="#4F46E5" strokeWidth="4" />
-            <text x={cx} y={cy - 16} textAnchor="middle" fontSize="13" fill="#CBD5E1">Total Profit</text>
-            <text x={cx} y={cy + 14} textAnchor="middle" fontSize={money(total).length > 8 ? 19 : 24} fontWeight="700" fill="#FFFFFF">{money(total)}</text>
-            <text x={cx} y={cy + 36} textAnchor="middle" className="text-[8px] md:text-[14px]"  fill="#06B6D4">From won deals</text>
-
+       <text x={cx} y={cy - (center < 60 ? 14 : 20)} textAnchor="middle" fontSize={center < 60 ? 11 : 15} fill="#CBD5E1">
+  Total Profit
+</text>
+<text
+  x={cx}
+  y={cy + (center < 60 ? 7 : 11)}
+  textAnchor="middle"
+  fontSize={money(total).length > 8 ? (center < 60 ? 14 : 21) : center < 60 ? 19 : 28}
+  fontWeight="700"
+  fill="#FFFFFF"
+>
+  {money(total)}
+</text>
+<text x={cx} y={cy + (center < 60 ? 25 : 36)} textAnchor="middle" fontSize={center < 60 ? 9 : 12} fill="#06B6D4">
+  From won deals
+</text>
             {/* Source circles */}
             {nodes.map((s) => (
               <g
